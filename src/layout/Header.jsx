@@ -84,7 +84,7 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
         return () => { isMounted = false; };
     }, [onRoleLoaded]);
 
-    // ✅ FETCH NOTIFICATIONS
+    // FETCH NOTIFICATIONS
     useEffect(() => {
         const fetchNotifications = async () => {
             try {
@@ -108,7 +108,7 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
 
         fetchNotifications();
 
-        // ✅ Real-time subscription
+        // Real-time subscription
         const channel = supabase
             .channel('header-notifications')
             .on(
@@ -130,24 +130,38 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
         };
     }, []);
 
-    // FORMAT TIME (relative or absolute)
-    const formatNotificationTime = (datetime) => {
+    // FORMAT DATE + TIME for notification header
+    // FORMAT RELATIVE TIME, falls back to date + time after 24 hours
+    const formatNotificationDateTime = (datetime) => {
         const now = new Date();
         const notifTime = new Date(datetime);
         const diffMs = now - notifTime;
         const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
 
         if (diffMins < 1) return 'Just now';
         if (diffMins === 1) return '1 minute ago';
-        if (diffMins < 30) return `${diffMins} minutes ago`;
+        if (diffMins < 60) return `${diffMins} minutes ago`;
+        if (diffHours === 1) return '1 hour ago';
+        if (diffHours < 24) return `${diffHours} hours ago`;
 
-        // If >= 30 minutes, show actual time
-        return notifTime.toLocaleTimeString('en-US', {
+        // Past 24 hours — show actual date + time
+        const datePart = notifTime.toLocaleDateString('en-US', {
+            timeZone: 'Asia/Manila',
+            month: 'short',
+            day: 'numeric'
+        });
+
+        const timePart = notifTime.toLocaleTimeString('en-US', {
+            timeZone: 'Asia/Manila',
             hour: 'numeric',
             minute: '2-digit',
             hour12: true
         });
+
+        return `${datePart} • ${timePart}`;
     };
+
     // --- LOGOUT HANDLER ---
     const handleLogout = async () => {
         try {
@@ -209,21 +223,21 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
     const getIcon = (iconNotif) => {
         switch (iconNotif) {
             case "New Sale Recorded":
-                return <ShoppingCart className="inline mr-2" size={16} />;
+                return <ShoppingCart className="inline mr-2" size={25} />;
 
             case "Payment Received":
-                return <BanknoteArrowDown className="inline mr-2" size={16} />;
+                return <BanknoteArrowDown className="inline mr-2" size={25} />;
 
             case "New Expense Recorded":
-                return <BanknoteArrowUp className="inline mr-2" size={16} />;
+                return <BanknoteArrowUp className="inline mr-2" size={25} />;
 
             case "Inventory Update":
-                return <Package className = "inline mr-2" size={16}/>;
+                return <Package className = "inline mr-2" size={25}/>;
             case "New Product Added":
-                return <PackagePlus className = "inline mr-2" size = {16}/>;
+                return <PackagePlus className = "inline mr-2" size = {25}/>;
 
             case "Low Stock":
-                return <TriangleAlert className="inline mr-2" size={16} />;
+                return <TriangleAlert className="inline mr-2" size={25} />;
             default:
                 return null; 
         }
@@ -258,7 +272,7 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                         )}
                     </button>
 
-                    {/* ✅ NOTIFICATIONS DROPDOWN */}
+                    {/* NOTIFICATIONS DROPDOWN */}
                     <div className="relative" ref={notifRef}>
                         <button
                             onClick={() => setIsNotifMenuOpen(!isNotifMenuOpen)}
@@ -273,11 +287,11 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                         </button>
 
                         {isNotifMenuOpen && (
-                            <div className="absolute right-[-70px] md:right-0 mt-4 w-72 md:w-80 bg-white dark:bg-[#111] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in duration-100">
+                            <div className="absolute right-[-70px] md:right-0 mt-4 w-72 md:w-85 bg-white dark:bg-[#111] border border-slate-200 dark:border-white/10 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in zoom-in duration-100">
                                 <div className="p-4 border-b border-slate-100 dark:border-white/10 flex justify-between items-center">
-                                    <h3 className="font-bold text-slate-800 dark:text-white"><Bell className="w-5 h-6 mt-[-2px] mr-2 inline" />Notifications</h3>
+                                    <h3 className="font-bold text-slate-800 dark:text-white">Notifications</h3>
                                     {unreadCount > 0 && (
-                                        <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-400 px-2 py-0.5 rounded-full">
+                                        <span className="text-[10px] font-bold uppercase bg-blue-100 text-blue-600 dark:bg-blue-500/20 dark:text-blue-500 px-2 py-0.5 rounded-full">
                                             {unreadCount} New
                                         </span>
                                     )}
@@ -288,18 +302,47 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                                         notifications.map((notif) => (
                                             <div 
                                                 key={notif.id}
-                                                className="p-4 border-b border-black/10 dark:border-white/15 hover:bg-slate-50 dark:hover:bg-white/5 cursor-pointer transition-colors"
+                                                className="p-4 border-b border-black/10 dark:border-white/15 hover:bg-slate-20 dark:hover:bg-white/5 cursor-pointer transition-colors flex gap-3"
                                             >
-                                                <p className={`text-sm font-semibold ${getActivityColor(notif.activity)}`}>
+                                                <div className={`mt-0.5 ${getActivityColor(notif.activity)}`}>
                                                     {getIcon(notif.activity)}
-                                                    <span>{notif.activity}</span>
-                                                </p>
-                                                <p className="text-[10px] text-gray-700/80 dark:text-white/60 mt-0.5 font-medium">
-                                                    {notif.user} • {formatNotificationTime(notif.datetime)} 
-                                                </p>
-                                                <p className="mt-3 p-2 bg-slate-300/10 rounded-lg text-xs font-medium dark:font-normal text-black/70 dark:text-white/80 mt-1 whitespace-pre-line">
-                                                    {notif.description}
-                                                </p>
+                                                </div>
+
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-[10px] text-gray-500 dark:text-white/50 font-medium italic">
+                                                        {notif.user}
+                                                    </p>
+                                                    <p className={`text-sm font-bold mt-0.5 ${getActivityColor(notif.activity)}`}>
+                                                        {notif.activity}:
+                                                    </p>
+                                                    {(() => {
+                                                        const lines = notif.description.split('\n');
+                                                        const header = lines[0];
+                                                        const changeLines = lines.slice(1);
+
+                                                        return (
+                                                            <div className="text-xs text-black/70 dark:text-white/80 mt-0.5">
+                                                                <p className="font-medium">{header}</p>
+                                                                {changeLines.length > 1 ? (
+                                                                    <ul className="list-disc list-outside pl-4 mt-1 space-y-1">
+                                                                        {changeLines.map((line, idx) => (
+                                                                            <li key={idx} className="pl-0.5">{line}</li>
+                                                                        ))}
+                                                                    </ul>
+                                                                ) : (
+                                                                    <div className="mt-1 space-y-0.5">
+                                                                        {changeLines.map((line, idx) => (
+                                                                            <p key={idx}>{line}</p>
+                                                                        ))}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })()}
+                                                    <p className="text-[7.8pt] text-gray-500 dark:text-white/40 tracking-tight font-medium mt-2">
+                                                        {formatNotificationDateTime(notif.datetime)}
+                                                    </p>
+                                                </div>
                                             </div>
                                         ))
                                     ) : (

@@ -165,3 +165,32 @@ export const formatDateTimeCompact = (dateTimeString) => {
 
   return `${datePart}\n${timePart}`;
 };
+/**
+ * Format datetime for notification headers
+ * @param {string|Date} dateTimeString
+ * @returns {string} Example: "Jul 10 • 12:48 PM"
+ */
+export const formatNotificationDateTime = (dateTimeString) => {
+  if (!dateTimeString) return '';
+
+  const date = new Date(dateTimeString);
+  if (isNaN(date.getTime())) return 'Invalid date';
+
+  const dateOptions = {
+    timeZone: 'Asia/Manila',
+    month: 'short',
+    day: 'numeric'
+  };
+
+  const timeOptions = {
+    timeZone: 'Asia/Manila',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  };
+
+  const datePart = date.toLocaleDateString('en-US', dateOptions);
+  const timePart = date.toLocaleTimeString('en-US', timeOptions);
+
+  return `${datePart} • ${timePart}`;
+};
