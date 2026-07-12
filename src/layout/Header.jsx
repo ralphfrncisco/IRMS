@@ -130,22 +130,28 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
         };
     }, []);
 
-    // FORMAT DATE + TIME for notification header
-    // FORMAT RELATIVE TIME, falls back to date + time after 24 hours
-    const formatNotificationDateTime = (datetime) => {
+    // FORMAT RELATIVE TIME (e.g. "21 hours ago") — used next to user name
+    const formatRelativeTime = (datetime) => {
         const now = new Date();
         const notifTime = new Date(datetime);
         const diffMs = now - notifTime;
         const diffMins = Math.floor(diffMs / 60000);
         const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
 
         if (diffMins < 1) return 'Just now';
         if (diffMins === 1) return '1 minute ago';
         if (diffMins < 60) return `${diffMins} minutes ago`;
         if (diffHours === 1) return '1 hour ago';
         if (diffHours < 24) return `${diffHours} hours ago`;
+        if (diffDays === 1) return '1 day ago';
+        return `${diffDays} days ago`;
+    };
 
-        // Past 24 hours — show actual date + time
+    // FORMAT ABSOLUTE DATE + TIME (e.g. "Jul 10 • 12:48 PM") — used at the bottom
+    const formatNotificationDateTime = (datetime) => {
+        const notifTime = new Date(datetime);
+
         const datePart = notifTime.toLocaleDateString('en-US', {
             timeZone: 'Asia/Manila',
             month: 'short',
@@ -309,19 +315,26 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                                                 </div>
 
                                                 <div className="flex-1 min-w-0">
-                                                    <p className="text-[10px] text-gray-500 dark:text-white/50 font-medium italic">
-                                                        {notif.user}
-                                                    </p>
+                                                    <div className="flex justify-between items-start gap-2">
+                                                        <p className="text-[10px] text-gray-500 dark:text-white/50 font-medium italic">
+                                                            {notif.user}
+                                                        </p>
+                                                        <span className="text-[10px] text-gray-500 dark:text-white/50 font-medium whitespace-nowrap">
+                                                            {formatRelativeTime(notif.datetime)}
+                                                        </span>
+                                                    </div>
+
                                                     <p className={`text-sm font-bold mt-0.5 ${getActivityColor(notif.activity)}`}>
-                                                        {notif.activity}:
+                                                        {notif.activity}
                                                     </p>
+
                                                     {(() => {
                                                         const lines = notif.description.split('\n');
                                                         const header = lines[0];
                                                         const changeLines = lines.slice(1);
 
                                                         return (
-                                                            <div className="text-xs text-black/70 dark:text-white/80 mt-0.5">
+                                                            <div className="text-xs text-black/75 dark:text-white/80 bg-black/7 dark:bg-white/8 px-4 py-3 rounded-xl mt-1.5">
                                                                 <p className="font-medium">{header}</p>
                                                                 {changeLines.length > 1 ? (
                                                                     <ul className="list-disc list-outside pl-4 mt-1 space-y-1">
@@ -339,7 +352,8 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                                                             </div>
                                                         );
                                                     })()}
-                                                    <p className="text-[7.8pt] text-gray-500 dark:text-white/40 tracking-tight font-medium mt-2">
+
+                                                    <p className="text-[11px] text-gray-400 dark:text-white/40 mt-1.5">
                                                         {formatNotificationDateTime(notif.datetime)}
                                                     </p>
                                                 </div>
@@ -354,7 +368,7 @@ function Header({ onToggleSidebar, onRoleLoaded }) {
                                 </div>
                                 
                                 {notifications.length > 0 && (
-                                    <div className="p-3 border-t border-slate-100 dark:border-white/10 text-center">
+                                    <div className="p-2 border-t border-slate-100 dark:border-white/10 text-center">
                                     </div>
                                 )}
                             </div>
